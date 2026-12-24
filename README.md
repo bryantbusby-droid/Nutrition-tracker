@@ -10,6 +10,7 @@ Mobile-first personal nutrition and weight-loss tracker. All data stays in the b
 - **Weight:** starting weight, current weight, change, goal band, SVG trend chart, editable history
 - **Settings:** macro and weight goals, light/dark mode, JSON export/import
 - **PWA:** installable on iOS/Android with an offline service worker
+- **URL import:** open `/?import=1&name=...&cal=...&p=...&c=...&f=...` to review and save a meal from a chat link
 
 ## Run locally
 
@@ -26,3 +27,11 @@ npm run preview
 ```
 
 On first visit the app seeds daily targets, the 2026-12-23 dinner and starting weight, and the starter meal library. Later visits keep whatever is saved on the device.
+
+A chat link can open a pre-filled Import Meal sheet. Example:
+
+```
+/?import=1&name=Test+Meal&cal=480&p=42&c=38&f=16&cat=Lunch&notes=Photo+estimate
+```
+
+Optional params: `date=YYYY-MM-DD` and `library=1`. After Save or Cancel, the query string is cleared so a reload does not log the meal twice.

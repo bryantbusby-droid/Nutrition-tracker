@@ -25,6 +25,18 @@ import {
   type WeightEntry,
 } from "./types";
 
+interface ImportDraft {
+  name: string;
+  date: string;
+  category: Category;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  notes: string;
+  saveToLibrary: boolean;
+}
+
 type Modal =
   | { kind: "none" }
   | { kind: "settings" }
@@ -32,7 +44,8 @@ type Modal =
   | { kind: "custom-meal"; entry?: FoodLogEntry }
   | { kind: "edit-log"; entry: FoodLogEntry }
   | { kind: "log-weight"; entry?: WeightEntry }
-  | { kind: "meal-form"; meal?: Meal };
+  | { kind: "meal-form"; meal?: Meal }
+  | { kind: "import-meal"; draft: ImportDraft };
 
 interface UiState {
   tab: Tab;
@@ -47,12 +60,13 @@ if (!root) throw new Error("Missing #app");
 const app: HTMLDivElement = root;
 
 let state: AppState = loadState();
+const importDraft = parseImportFromUrl();
 const ui: UiState = {
   tab: "today",
-  date: todayISO(),
+  date: importDraft?.date ?? todayISO(),
   search: "",
   category: "All",
-  modal: { kind: "none" },
+  modal: importDraft ? { kind: "import-meal", draft: importDraft } : { kind: "none" },
 };
 
 applyTheme(state.theme);
@@ -324,7 +338,36 @@ function renderModal(): string {
   if (modal.kind === "edit-log") return sheet("Edit logged meal", renderCustomMealForm(modal.entry));
   if (modal.kind === "log-weight") return sheet(modal.entry ? "Edit weigh-in" : "Log weight", renderWeightForm(modal.entry));
   if (modal.kind === "meal-form") return sheet(modal.meal ? "Edit meal" : "New meal", renderMealForm(modal.meal));
+  if (modal.kind === "import-meal") return sheet("Import Meal", renderImportForm(modal.draft));
   return "";
+}
+
+function renderImportForm(draft: ImportDraft): string {
+  return `
+    <form class="stack" data-form="import-meal">
+      <p class="muted">Review the meal from this link, edit anything that looks off, then save it to this phone.</p>
+      <label>Name<input class="field" name="name" value="${escapeHtml(draft.name)}" required /></label>
+      <label>Date<input class="field" name="date" type="date" value="${escapeHtml(draft.date)}" required /></label>
+      <label>Category
+        <select class="field" name="category">
+          ${CATEGORIES.map((category) => `<option ${draft.category === category ? "selected" : ""}>${category}</option>`).join("")}
+        </select>
+      </label>
+      <label>Calories<input class="field" name="calories" type="number" step="0.1" value="${draft.calories}" required /></label>
+      <label>Protein (g)<input class="field" name="protein" type="number" step="0.1" value="${draft.protein}" required /></label>
+      <label>Carbs (g)<input class="field" name="carbs" type="number" step="0.1" value="${draft.carbs}" required /></label>
+      <label>Fat (g)<input class="field" name="fat" type="number" step="0.1" value="${draft.fat}" required /></label>
+      <label>Notes<textarea class="field" name="notes" rows="2">${escapeHtml(draft.notes)}</textarea></label>
+      <label class="check-row">
+        <input type="checkbox" name="saveToLibrary" ${draft.saveToLibrary ? "checked" : ""} />
+        <span>Also save to Meal Library</span>
+      </label>
+      <div class="sheet-actions">
+        <button class="primary" type="submit">Save &amp; Log Meal</button>
+        <button class="ghost" type="button" data-action="cancel-import">Cancel</button>
+      </div>
+    </form>
+  `;
 }
 
 function renderSettingsForm(): string {
@@ -473,8 +516,7 @@ function navButton(tab: Tab, label: string, icon: string): string {
 function onClick(event: Event): void {
   const target = event.target as HTMLElement;
   if (target.hasAttribute("data-overlay")) {
-    ui.modal = { kind: "none" };
-    render();
+    dismissModal();
     return;
   }
   const actionEl = target.closest<HTMLElement>("[data-action]");
@@ -482,16 +524,14 @@ function onClick(event: Event): void {
   const action = actionEl.dataset.action;
   if (!action) return;
 
-  if (action === "close-modal") {
-    ui.modal = { kind: "none" };
-    render();
+  if (action === "close-modal" || action === "cancel-import") {
+    dismissModal();
     return;
   }
 
   if (action === "tab") {
     ui.tab = (actionEl.dataset.tab as Tab) ?? "today";
-    ui.modal = { kind: "none" };
-    render();
+    dismissModal();
     return;
   }
   if (action === "open-settings") {
@@ -793,6 +833,52 @@ function onSubmit(event: Event): void {
     return;
   }
 
+  if (kind === "import-meal") {
+    const name = String(data.get("name") || "Meal").trim() || "Meal";
+    const date = normalizeDate(String(data.get("date") || todayISO()));
+    const category = normalizeCategory(String(data.get("category") || "Dinner"));
+    const calories = num(data, "calories");
+    const protein = num(data, "protein");
+    const carbs = num(data, "carbs");
+    const fat = num(data, "fat");
+    const notes = String(data.get("notes") || "").trim();
+    const saveToLibrary = data.get("saveToLibrary") === "on";
+    const mealId = saveToLibrary ? uid("meal") : undefined;
+
+    if (saveToLibrary && mealId) {
+      state.meals.unshift({
+        id: mealId,
+        name,
+        category,
+        calories,
+        protein,
+        carbs,
+        fat,
+        kidNotes: notes,
+        ingredients: [],
+      });
+    }
+
+    state.foodLog.push({
+      id: uid("log"),
+      date,
+      mealId,
+      name,
+      calories,
+      protein,
+      carbs,
+      fat,
+      notes: notes || undefined,
+    });
+
+    ui.tab = "today";
+    ui.date = date;
+    ui.modal = { kind: "none" };
+    clearImportQuery();
+    persist();
+    return;
+  }
+
   if (kind === "extra") {
     const name = String(data.get("name") || "").trim();
     if (!name) return;
@@ -810,6 +896,62 @@ function onSubmit(event: Event): void {
 
 function num(data: FormData, key: string): number {
   return clampNumber(Number(data.get(key) || 0));
+}
+
+function parseImportFromUrl(): ImportDraft | null {
+  const params = new URLSearchParams(window.location.search);
+  const importFlag = params.get("import") === "1";
+  const name = params.get("name");
+  const cal = params.get("cal");
+  if (!importFlag && !(name && cal)) return null;
+
+  return {
+    name: (name ?? "").trim(),
+    date: normalizeDate(params.get("date") ?? todayISO()),
+    category: normalizeCategory(params.get("cat") ?? ""),
+    calories: parseMacro(cal),
+    protein: parseMacro(params.get("p")),
+    carbs: parseMacro(params.get("c")),
+    fat: parseMacro(params.get("f")),
+    notes: (params.get("notes") ?? "").trim(),
+    saveToLibrary: isTruthyFlag(params.get("library")),
+  };
+}
+
+function parseMacro(value: string | null): number {
+  if (value == null || value.trim() === "") return 0;
+  return clampNumber(Number(value));
+}
+
+function normalizeCategory(value: string): Category {
+  return (CATEGORIES as readonly string[]).includes(value) ? (value as Category) : "Dinner";
+}
+
+function normalizeDate(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return todayISO();
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return todayISO();
+  }
+  return value;
+}
+
+function isTruthyFlag(value: string | null): boolean {
+  if (!value) return false;
+  const normalized = value.trim().toLowerCase();
+  return normalized === "1" || normalized === "true";
+}
+
+function clearImportQuery(): void {
+  if (!window.location.search) return;
+  window.history.replaceState({}, "", window.location.pathname);
+}
+
+function dismissModal(): void {
+  if (ui.modal.kind === "import-meal") clearImportQuery();
+  ui.modal = { kind: "none" };
+  render();
 }
 
 function sumMacros(entries: FoodLogEntry[]) {

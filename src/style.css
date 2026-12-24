@@ -398,6 +398,15 @@ textarea {
   font-size: 1.1rem;
 }
 
+.sheet-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  background: var(--card);
+}
+
 .ingredient-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -466,6 +475,22 @@ textarea {
 .empty {
   color: var(--muted);
   padding: 8px 0;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.check-row input {
+  width: 18px;
+  height: 18px;
 }
 
 .btn-row {
