@@ -34,4 +34,4 @@ A chat link can open a pre-filled Import Meal sheet. Example:
 /?import=1&name=Test+Meal&cal=480&p=42&c=38&f=16&cat=Lunch&notes=Photo+estimate
 ```
 
-Optional params: `date=YYYY-MM-DD` and `library=1`. After Save or Cancel, the query string is cleared so a reload does not log the meal twice.
+Optional params: `date=YYYY-MM-DD`, `library=1`, and `mode=library`. **Save to Library Only** stores the meal without logging it to Today. With `mode=library`, that button is the highlighted primary action. After Save or Cancel, the query string is cleared so a reload does not log the meal twice.

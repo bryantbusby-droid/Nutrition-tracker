@@ -35,6 +35,7 @@ interface ImportDraft {
   fat: number;
   notes: string;
   saveToLibrary: boolean;
+  libraryMode: boolean;
 }
 
 type Modal =
@@ -363,7 +364,13 @@ function renderImportForm(draft: ImportDraft): string {
         <span>Also save to Meal Library</span>
       </label>
       <div class="sheet-actions">
-        <button class="primary" type="submit">Save &amp; Log Meal</button>
+        ${
+          draft.libraryMode
+            ? `<button class="primary" type="button" data-action="save-library-only">Save to Library Only</button>
+        <button class="secondary" type="submit">Save &amp; Log Meal</button>`
+            : `<button class="primary" type="submit">Save &amp; Log Meal</button>
+        <button class="secondary" type="button" data-action="save-library-only">Save to Library Only</button>`
+        }
         <button class="ghost" type="button" data-action="cancel-import">Cancel</button>
       </div>
     </form>
@@ -526,6 +533,11 @@ function onClick(event: Event): void {
 
   if (action === "close-modal" || action === "cancel-import") {
     dismissModal();
+    return;
+  }
+
+  if (action === "save-library-only") {
+    saveImportToLibraryOnly();
     return;
   }
 
@@ -834,15 +846,9 @@ function onSubmit(event: Event): void {
   }
 
   if (kind === "import-meal") {
-    const name = String(data.get("name") || "Meal").trim() || "Meal";
-    const date = normalizeDate(String(data.get("date") || todayISO()));
-    const category = normalizeCategory(String(data.get("category") || "Dinner"));
-    const calories = num(data, "calories");
-    const protein = num(data, "protein");
-    const carbs = num(data, "carbs");
-    const fat = num(data, "fat");
-    const notes = String(data.get("notes") || "").trim();
-    const saveToLibrary = data.get("saveToLibrary") === "on";
+    const draft = readImportForm();
+    if (!draft) return;
+    const { name, date, category, calories, protein, carbs, fat, notes, saveToLibrary } = draft;
     const mealId = saveToLibrary ? uid("meal") : undefined;
 
     if (saveToLibrary && mealId) {
@@ -915,7 +921,58 @@ function parseImportFromUrl(): ImportDraft | null {
     fat: parseMacro(params.get("f")),
     notes: (params.get("notes") ?? "").trim(),
     saveToLibrary: isTruthyFlag(params.get("library")),
+    libraryMode: (params.get("mode") ?? "").trim().toLowerCase() === "library",
   };
+}
+
+function readImportForm(): {
+  name: string;
+  date: string;
+  category: Category;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  notes: string;
+  saveToLibrary: boolean;
+} | null {
+  const form = app.querySelector<HTMLFormElement>("form[data-form='import-meal']");
+  if (!form) return null;
+  if (!form.reportValidity()) return null;
+  const data = new FormData(form);
+  return {
+    name: String(data.get("name") || "Meal").trim() || "Meal",
+    date: normalizeDate(String(data.get("date") || todayISO())),
+    category: normalizeCategory(String(data.get("category") || "Dinner")),
+    calories: num(data, "calories"),
+    protein: num(data, "protein"),
+    carbs: num(data, "carbs"),
+    fat: num(data, "fat"),
+    notes: String(data.get("notes") || "").trim(),
+    saveToLibrary: data.get("saveToLibrary") === "on",
+  };
+}
+
+function saveImportToLibraryOnly(): void {
+  const draft = readImportForm();
+  if (!draft) return;
+  state.meals.unshift({
+    id: uid("meal"),
+    name: draft.name,
+    category: draft.category,
+    calories: draft.calories,
+    protein: draft.protein,
+    carbs: draft.carbs,
+    fat: draft.fat,
+    kidNotes: draft.notes,
+    ingredients: [],
+  });
+  ui.tab = "library";
+  ui.search = "";
+  ui.category = "All";
+  ui.modal = { kind: "none" };
+  clearImportQuery();
+  persist();
 }
 
 function parseMacro(value: string | null): number {

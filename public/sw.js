@@ -1,4 +1,4 @@
-const CACHE = "nutrition-tracker-v2";
+const CACHE = "nutrition-tracker-v3";
 const PRECACHE = ["/", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
