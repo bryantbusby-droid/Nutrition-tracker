@@ -7,6 +7,7 @@ import {
   escapeHtml,
   formatDisplayDate,
   loadState,
+  normalizeState,
   saveState,
   shiftDate,
   todayISO,
@@ -138,6 +139,15 @@ function renderToday(): string {
       </div>
       <div class="spread" style="margin-top:12px">
         <span class="badge">Latest weight ${latest ? `${latest.weight} ${escapeHtml(t.unit)}` : "—"}</span>
+      </div>
+    </section>
+    <section class="card">
+      ${progressBar("Water", waterForDate(ui.date), state.waterGoalOz, `${state.waterGoalOz} oz`)}
+      <div class="water-actions">
+        <button class="secondary" data-action="water-add" data-oz="8">+8 oz</button>
+        <button class="secondary" data-action="water-add" data-oz="16">+16 oz</button>
+        <button class="secondary" data-action="water-add" data-oz="24">+24 oz</button>
+        <button class="ghost water-undo" data-action="water-sub" data-oz="8">−8 oz</button>
       </div>
     </section>
     <section class="card">
@@ -393,6 +403,7 @@ function renderSettingsForm(): string {
       <label>Goal min<input class="field" name="goalWeightMin" type="number" step="0.1" value="${t.goalWeightMin}" required /></label>
       <label>Goal max<input class="field" name="goalWeightMax" type="number" step="0.1" value="${t.goalWeightMax}" required /></label>
       <label>Unit<input class="field" name="unit" value="${escapeHtml(t.unit)}" required /></label>
+      <label>Daily water goal (oz)<input class="field" name="waterGoalOz" type="number" min="1" step="1" value="${state.waterGoalOz}" required /></label>
       <div class="spread">
         <span>Dark mode</span>
         <button type="button" class="chip ${state.theme === "dark" ? "active" : ""}" data-action="toggle-theme">${state.theme === "dark" ? "On" : "Off"}</button>
@@ -549,6 +560,15 @@ function onClick(event: Event): void {
   if (action === "open-settings") {
     ui.modal = { kind: "settings" };
     render();
+    return;
+  }
+  if (action === "water-add" || action === "water-sub") {
+    const oz = Number(actionEl.dataset.oz || 0);
+    const current = waterForDate(ui.date);
+    const next = action === "water-add" ? current + oz : Math.max(0, current - oz);
+    if (next <= 0) delete state.waterLogs[ui.date];
+    else state.waterLogs[ui.date] = next;
+    persist();
     return;
   }
   if (action === "prev-day") {
@@ -742,7 +762,7 @@ function onChange(event: Event): void {
           alert("That file is not a valid nutrition backup.");
           return;
         }
-        state = parsed;
+        state = normalizeState(parsed);
         persist();
         ui.modal = { kind: "none" };
         render();
@@ -775,6 +795,8 @@ function onSubmit(event: Event): void {
       goalWeightMax: num(data, "goalWeightMax"),
       unit: String(data.get("unit") || "lb"),
     };
+    const waterGoal = num(data, "waterGoalOz");
+    state.waterGoalOz = waterGoal > 0 ? waterGoal : 90;
     ui.modal = { kind: "none" };
     persist();
     return;
@@ -1021,6 +1043,10 @@ function sumMacros(entries: FoodLogEntry[]) {
     }),
     { calories: 0, protein: 0, carbs: 0, fat: 0 },
   );
+}
+
+function waterForDate(date: string): number {
+  return state.waterLogs[date] ?? 0;
 }
 
 function latestWeight(): WeightEntry | undefined {

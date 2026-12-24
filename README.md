@@ -4,11 +4,11 @@ Mobile-first personal nutrition and weight-loss tracker. All data stays in the b
 
 ## Features
 
-- **Today:** date switcher, calorie and protein progress, carbs/fat summary, meal log, weight badge
+- **Today:** date switcher, calorie and protein progress, carbs/fat summary, per-day water tracker, meal log, weight badge
 - **Library:** 14 starter meals, search, category filters, grocery quantities, custom meals with ingredients
 - **Grocery:** aisle-grouped list that sums matching ingredients, checkboxes, extras, clear checked / clear plan
 - **Weight:** starting weight, current weight, change, goal band, SVG trend chart, editable history
-- **Settings:** macro and weight goals, light/dark mode, JSON export/import
+- **Settings:** macro, weight, and water goals, light/dark mode, JSON export/import
 - **PWA:** installable on iOS/Android with an offline service worker
 - **URL import:** open `/?import=1&name=...&cal=...&p=...&c=...&f=...` to review and save a meal from a chat link
 

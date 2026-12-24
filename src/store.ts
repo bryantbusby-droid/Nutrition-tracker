@@ -20,7 +20,15 @@ export function isAppState(value: unknown): value is AppState {
   );
 }
 
-function normalizeState(state: AppState): AppState {
+export function normalizeState(state: AppState): AppState {
+  const waterGoal = Number(state.waterGoalOz);
+  const waterLogs: Record<string, number> = {};
+  if (isRecord(state.waterLogs)) {
+    for (const [date, amount] of Object.entries(state.waterLogs)) {
+      const oz = Number(amount);
+      if (Number.isFinite(oz) && oz > 0) waterLogs[date] = oz;
+    }
+  }
   return {
     ...state,
     groceryPlan: {
@@ -29,6 +37,8 @@ function normalizeState(state: AppState): AppState {
       checked: state.groceryPlan.checked ?? {},
       cleared: state.groceryPlan.cleared ?? {},
     },
+    waterGoalOz: Number.isFinite(waterGoal) && waterGoal > 0 ? waterGoal : 90,
+    waterLogs,
   };
 }
 
@@ -46,7 +56,11 @@ export function loadState(): AppState {
       saveState(seeded);
       return seeded;
     }
-    return normalizeState(parsed);
+    const normalized = normalizeState(parsed);
+    if (parsed.waterGoalOz !== normalized.waterGoalOz || !isRecord(parsed.waterLogs)) {
+      saveState(normalized);
+    }
+    return normalized;
   } catch {
     const seeded = createSeedState();
     saveState(seeded);

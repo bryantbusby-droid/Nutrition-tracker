@@ -493,6 +493,24 @@ textarea {
   height: 18px;
 }
 
+.water-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.water-actions button {
+  min-height: 40px;
+  padding: 8px 4px;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.water-undo {
+  color: var(--muted);
+}
+
 .btn-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

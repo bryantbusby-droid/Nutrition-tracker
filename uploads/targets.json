@@ -10,5 +10,6 @@
   "startingWeight": 180,
   "goalWeightMin": 150,
   "goalWeightMax": 155,
-  "unit": "lb"
+  "unit": "lb",
+  "waterGoalOz": 90
 }

@@ -97,6 +97,8 @@ export interface AppState {
   weightLog: WeightEntry[];
   groceryPlan: GroceryPlan;
   theme: Theme;
+  waterGoalOz: number;
+  waterLogs: Record<string, number>;
 }
 
 export interface GroceryLine {

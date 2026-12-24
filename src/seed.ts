@@ -295,5 +295,7 @@ export function createSeedState(): AppState {
       cleared: {},
     },
     theme: "light",
+    waterGoalOz: 90,
+    waterLogs: {},
   };
 }
