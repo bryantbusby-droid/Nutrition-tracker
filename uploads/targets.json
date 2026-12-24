@@ -1,0 +1,14 @@
+{
+  "caloriesMin": 1600,
+  "caloriesMax": 1650,
+  "proteinMin": 120,
+  "proteinMax": 130,
+  "carbsMin": 140,
+  "carbsMax": 165,
+  "fatMin": 50,
+  "fatMax": 55,
+  "startingWeight": 180,
+  "goalWeightMin": 150,
+  "goalWeightMax": 155,
+  "unit": "lb"
+}
